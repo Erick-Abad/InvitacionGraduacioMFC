@@ -1,38 +1,72 @@
 import { waLink } from "./utils.js";
 import { saveInviteData } from "./storage.js";
+import { DEFAULT_INVITE_MESSAGE } from "./config.js";
 
 function val(id) {
-  return (document.getElementById(id).value || "").trim();
+  const el = document.getElementById(id);
+  return el ? (el.value || "").trim() : "";
+}
+
+// 🔁 Lee primero nuevo ID, si no existe usa el viejo
+function valAny(ids = []) {
+  for (const id of ids) {
+    const v = val(id);
+    if (v) return v;
+  }
+  return "";
+}
+
+// Token único para que CADA LINK SEA DIFERENTE
+function uniqueToken() {
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
 function buildInviteUrl(data) {
-  const url = new URL(window.location.href);
-  url.pathname = url.pathname.replace(/\/[^/]*$/, "/invite.html");
+  const url = new URL("invite.html", window.location.href);
 
-  url.searchParams.set("baby", data.baby);
+  url.searchParams.set("student", data.student);
+  url.searchParams.set("promo", data.promo);
+  url.searchParams.set("year", data.year);
+
   url.searchParams.set("date", data.date);
   url.searchParams.set("time", data.time);
   url.searchParams.set("place", data.place);
   url.searchParams.set("addr", data.addr);
 
+  url.searchParams.set("dress", data.dress);
+
+  if (data.msg) url.searchParams.set("msg", data.msg);
+
   url.searchParams.set("guest", data.guest);
   url.searchParams.set("max", String(data.max));
+
+  // ✅ link único
+  url.searchParams.set("id", data.id);
 
   return url.toString();
 }
 
 function buildData() {
-  const baby = val("babyName") || "Nombre del Bebé";
-  const date = val("eventDate") || "7 Feb 2026";
-  const time = val("eventTime") || "4:30 PM";
-  const place = val("eventPlace") || 'Salón "Ositos"';
-  const addr = val("eventAddress") || "Calle Azul #123";
+  // ✅ soporte IDs nuevos y viejos
+  const student = valAny(["studentName", "babyName"]) || "Nombre del Graduado/a";
+  const promo   = valAny(["promotion"]) || "Promoción";
+  const year    = valAny(["gradYear"]) || "2026";
 
-  const guest = val("guestName") || "Invitado/a";
-  const max = Math.max(1, Math.min(parseInt(val("maxGuests") || "2", 10), 20));
-  const phone = val("guestPhone"); // Ecuador
+  const date  = valAny(["eventDate"]) || "7 Feb 2026";
+  const time  = valAny(["eventTime"]) || "4:30 PM";
+  const place = valAny(["eventPlace"]) || "Unidad Educativa Miguel Febres Cordero";
+  const addr  = valAny(["eventAddress"]) || "Guayaquil, Ecuador";
 
-  return { baby, date, time, place, addr, guest, max, phone };
+  const dress = valAny(["dressCode"]) || "Formal";
+  const msg   = valAny(["customMessage"]);
+
+  const guest = valAny(["guestName"]) || "Invitado/a";
+  const max   = Math.max(1, Math.min(parseInt(valAny(["maxGuests"]) || "2", 10), 20));
+
+  const phone = valAny(["guestPhone"]);
+  const id = uniqueToken();
+
+  return { student, promo, year, date, time, place, addr, dress, msg, guest, max, phone, id };
 }
 
 let lastLink = "";
@@ -43,43 +77,24 @@ function setButtons(enabled) {
 }
 
 /**
- * Normaliza números ecuatorianos a formato wa.me:
- * - 09xxxxxxxx  -> 5939xxxxxxxx
- * - 9xxxxxxxx   -> 5939xxxxxxxx
- * - 5939xxxxxxx -> 5939xxxxxxxx
- * - +5939xxxxxx -> 5939xxxxxxxx
- * Retorna null si NO es Ecuador válido
+ * Normaliza números ecuatorianos a formato wa.me
  */
 function normalizeEcuadorPhone(input) {
   if (!input) return null;
 
-  // solo dígitos
   let n = String(input).replace(/\D/g, "");
 
-  // si empieza con 0 y tiene 10 dígitos (09xxxxxxxx)
-  if (n.length === 10 && n.startsWith("0")) {
-    n = "593" + n.substring(1); // quita 0, agrega 593
-  }
+  if (n.length === 10 && n.startsWith("0")) n = "593" + n.substring(1);
+  if (n.length === 9 && n.startsWith("9")) n = "593" + n;
 
-  // si tiene 9 dígitos y empieza con 9 (celular sin 0)
-  if (n.length === 9 && n.startsWith("9")) {
-    n = "593" + n;
-  }
-
-  // si ya viene con 593...
   if (n.startsWith("593")) {
-    // celulares Ecuador normalmente: 593 + 9 + 8 dígitos = 12 dígitos
-    // Ej: 593991234567 (12)
     if (n.length === 12 && n[3] === "9") return n;
   }
-
   return null;
 }
 
 document.getElementById("btnGenerate").addEventListener("click", () => {
   const data = buildData();
-
-  // Guardar para que invite.html lo tome
   saveInviteData(data);
 
   lastLink = buildInviteUrl(data);
@@ -98,20 +113,18 @@ document.getElementById("btnCopy").addEventListener("click", async () => {
 });
 
 document.getElementById("btnWhatsApp").addEventListener("click", () => {
-  if (!lastLink) return;
-
   const data = buildData();
   saveInviteData(data);
 
-  const phoneEC = normalizeEcuadorPhone(data.phone);
+  lastLink = buildInviteUrl(data);
+  document.getElementById("linkBox").textContent = lastLink;
+  setButtons(true);
 
+  const phoneEC = normalizeEcuadorPhone(data.phone);
   if (!phoneEC) {
     alert(
       "❌ Solo se permite enviar a números ecuatorianos.\n\n" +
-      "Ejemplos válidos:\n" +
-      "• 0991234567\n" +
-      "• 991234567\n" +
-      "• 593991234567\n\n" +
+      "Ejemplos válidos:\n• 0991234567\n• 991234567\n• 593991234567\n\n" +
       "Intenta nuevamente 🇪🇨"
     );
     return;
@@ -119,36 +132,23 @@ document.getElementById("btnWhatsApp").addEventListener("click", () => {
 
   const guestDisplay = (data.guest || "Hola").trim();
 
-const msg =
-`Con muchísimo amor, ${guestDisplay} te invitan a celebrar el Baby Shower de su amado principe 👶
+  const msg =
+`${DEFAULT_INVITE_MESSAGE}
 
-Será un encuentro lleno de ternura, alegría y emoción. Nos haría inmensamente felices contar con tu presencia para compartir juntos esta dulce espera.
+💚 ${guestDisplay}, con mucha alegría te invitamos a la ceremonia de graduación 🎓✨
+del Colegio Miguel Febres Cordero.
 
-Agradecemos de corazón tu compañía y cualquier detalle que desees obsequiar a nuestro bebé, quien ya es profundamente amado 💖.
+📌 Datos del evento:
+• Graduado/a: ${data.student}
+• Promoción: ${data.promo} - ${data.year}
+• Fecha: ${data.date}
+• Hora: ${data.time}
+• Lugar: ${data.place}
 
-Por favor, confirma tu asistencia en el siguiente link 📩:
+📩 Invitación:
 ${lastLink}
 
-Te pedimos amablemente puntualidad, ya que el local estará reservado de 15:00 a 19:00 hrs.
+¡Te esperamos con muchísimo cariño! 💚🎓`;
 
-¡Te esperamos con mucha ilusión para celebrar juntos este momento tan especial! ✨💕`;
-
-window.open(waLink(phoneEC, msg), "_blank");
-
-});
-
-// Guardar en vivo mientras escribes
-[
-  "babyName",
-  "eventDate",
-  "eventTime",
-  "eventPlace",
-  "eventAddress",
-  "guestName",
-  "maxGuests",
-  "guestPhone",
-].forEach((id) => {
-  const el = document.getElementById(id);
-  if (!el) return;
-  el.addEventListener("input", () => saveInviteData(buildData()));
+  window.open(waLink(phoneEC, msg), "_blank");
 });

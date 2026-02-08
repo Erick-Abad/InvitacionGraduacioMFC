@@ -1,5 +1,5 @@
 // assets/js/storage.js
-const KEY = "babyshower_invite_data_v1";
+const KEY = "graduacion_invite_data_v1";
 
 export function saveInviteData(data) {
   localStorage.setItem(KEY, JSON.stringify(data));
