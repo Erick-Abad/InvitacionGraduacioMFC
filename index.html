@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Generador – Invitación Baby Shower</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300;500;600;700&family=Pacifico&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body>
+  <div class="invitation-wrapper">
+    <div class="generator-card p-4 p-md-5">
+      <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+        <h1 class="m-0">Generador de Invitación</h1>
+        <a class="btn btn-outline-primary btn-pill" href="invite.html" target="_blank">Ver plantilla</a>
+      </div>
+
+      <p class="text-muted mb-4">
+        Completa los datos, genera el link y envíalo por WhatsApp. (Todo funciona por URL, sin backend).
+      </p>
+
+      <form id="generatorForm" class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Nombre del Bebé</label>
+          <input class="form-control btn-pill" id="babyName" placeholder="Ej: Mateo" value="Mateo" />
+        </div>
+
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Fecha</label>
+          <input class="form-control btn-pill" id="eventDate" placeholder="Ej: 7 Feb 2026" value="7 Feb 2026" />
+        </div>
+
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Hora</label>
+          <input class="form-control btn-pill" id="eventTime" placeholder="Ej: 4:30 PM" value="4:30 PM" />
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Lugar</label>
+          <input class="form-control btn-pill" id="eventPlace" placeholder='Ej: Salón "Ositos"' value='Salón "Ositos"' />
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Dirección</label>
+          <input class="form-control btn-pill" id="eventAddress" placeholder="Ej: Calle Azul #123" value="Calle Azul #123" />
+        </div>
+
+        <hr class="my-2">
+
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Nombre del Invitado</label>
+          <input class="form-control btn-pill" id="guestName" placeholder="Ej: María" />
+        </div>
+        <div class="col-md-6">
+  <label class="form-label fw-semibold">WhatsApp del invitado</label>
+  <input
+    class="form-control btn-pill"
+    id="guestPhone"
+    placeholder="Ej: 0991234567 o 593991234567"
+  />
+  <div class="form-text">
+    Solo Ecuador 🇪🇨 (10 dígitos o 593 + 9 dígitos). Sin +
+  </div>
+</div>
+
+
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Cupo máximo</label>
+          <input type="number" min="1" max="20" class="form-control btn-pill" id="maxGuests" placeholder="Ej: 2" value="2" />
+        </div>
+
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Teléfono del invitado (opcional)</label>
+          <input class="form-control btn-pill" id="guestPhone" placeholder="Ej: 5939xxxxxxxx" />
+          <div class="form-text">Formato internacional sin +. Si lo pones, envía directo a ese número.</div>
+        </div>
+
+        <div class="col-12 d-grid d-md-flex gap-2 mt-2">
+          <button type="button" id="btnGenerate" class="btn btn-primary btn-pill px-4">Generar link</button>
+          <button type="button" id="btnWhatsApp" class="btn btn-success btn-pill px-4" disabled>Enviar por WhatsApp</button>
+          <button type="button" id="btnCopy" class="btn btn-outline-secondary btn-pill px-4" disabled>Copiar link</button>
+        </div>
+
+        <div class="col-12">
+          <label class="form-label fw-semibold">Link generado</label>
+          <div id="linkBox" class="codebox">Aún no generado…</div>
+          <div class="form-text">
+            Importante: si vas a enviarlo a otras personas, sube el proyecto a un hosting (GitHub Pages/Netlify/Vercel) para que el link sea público.
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="assets/js/generator.js"></script>
+</body>
+</html>
